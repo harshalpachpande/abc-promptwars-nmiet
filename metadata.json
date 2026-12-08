@@ -1,0 +1,8 @@
+{
+  "name": "QuadLedger",
+  "description": "Campus space allocation, HVAC energy clustering, and AI-assisted facility maintenance triage console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
