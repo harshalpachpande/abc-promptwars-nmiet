@@ -10,6 +10,9 @@ import {
 
 const UTILITY_RATE_USD_PER_KWH = 0.16;
 
+/**
+ * Returns true if two half-open hourly intervals [start, end) overlap.
+ */
 export function bookingsOverlap(
   aStart: number,
   aEnd: number,
@@ -19,6 +22,10 @@ export function bookingsOverlap(
   return aStart < bEnd && bStart < aEnd;
 }
 
+/**
+ * Evaluates and ranks all campus rooms against hard constraints (status, capacity,
+ * ADA access, required equipment, time conflicts) and a 100-point weighted score.
+ */
 export function evaluateRoomCandidates(
   query: AllocationQuery,
   rooms: CampusRoom[],
@@ -93,8 +100,7 @@ export function evaluateRoomCandidates(
     });
 
     const clusterCount = sameBuildingBookings.length;
-    const hvacClustering =
-      clusterCount >= 2 ? 30 : clusterCount === 1 ? 22 : 6;
+    const hvacClustering = clusterCount >= 2 ? 30 : clusterCount === 1 ? 22 : 6;
 
     const coldZoneAvoidedKwh =
       clusterCount > 0 ? Number((room.idleHvacPenaltyKw * durationHours).toFixed(1)) : 0;
@@ -108,17 +114,13 @@ export function evaluateRoomCandidates(
 
     // 3. Building preference & specialized lab preservation (0..25 pts)
     let buildingAndSpecialization = 0;
-    if (
-      query.preferredBuilding === "Any" ||
-      query.preferredBuilding === room.building
-    ) {
+    if (query.preferredBuilding === "Any" || query.preferredBuilding === room.building) {
       buildingAndSpecialization += 12;
     }
 
     const needsWetLab = query.requiredEquipment.includes("Wet Lab Fume Hood");
     const needsOscilloscope = query.requiredEquipment.includes("Oscilloscope Benches");
-    const isSpecializedLab =
-      room.type === "Wet Lab" || room.type === "Electronics Lab";
+    const isSpecializedLab = room.type === "Wet Lab" || room.type === "Electronics Lab";
 
     if (!isSpecializedLab || needsWetLab || needsOscilloscope) {
       buildingAndSpecialization += 10;
@@ -168,6 +170,10 @@ export function evaluateRoomCandidates(
   });
 }
 
+/**
+ * Identifies oversized auditorium bookings and isolated HVAC wing activations,
+ * returning conflict-free room swaps sorted by recoverable kWh savings.
+ */
 export function findConsolidationOpportunities(
   rooms: CampusRoom[],
   bookings: Booking[]
@@ -251,6 +257,10 @@ export function findConsolidationOpportunities(
   return opportunities.sort((a, b) => b.kwhSaved - a.kwhSaved);
 }
 
+/**
+ * Finds active bookings impacted by a room outage and recommends the highest-scoring
+ * conflict-free replacement space.
+ */
 export function findRelocationForRoom(
   brokenRoomId: string,
   rooms: CampusRoom[],
@@ -286,6 +296,10 @@ export function findRelocationForRoom(
   };
 }
 
+/**
+ * Aggregates live campus seat efficiency, thermal waste, recoverable savings,
+ * open maintenance counts, and 12-hour headcount distribution metrics.
+ */
 export function computeCampusMetrics(
   rooms: CampusRoom[],
   bookings: Booking[],
@@ -374,6 +388,9 @@ export function computeCampusMetrics(
   };
 }
 
+/**
+ * Serializes campus bookings joined with room metadata into RFC-4180 CSV format.
+ */
 export function exportScheduleCsv(rooms: CampusRoom[], bookings: Booking[]): string {
   const headers = [
     "Booking ID",

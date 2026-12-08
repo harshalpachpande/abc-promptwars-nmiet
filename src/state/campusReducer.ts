@@ -1,8 +1,4 @@
-import {
-  INITIAL_ROOMS,
-  INITIAL_TICKETS,
-  SCENARIO_BOOKINGS,
-} from "../data/campusSeed";
+import { INITIAL_ROOMS, INITIAL_TICKETS, SCENARIO_BOOKINGS } from "../data/campusSeed";
 import {
   Booking,
   CampusRoom,
@@ -48,13 +44,14 @@ export type CampusAction =
     }
   | { type: "RESET_DEMO" };
 
+/**
+ * Type guard validating parsed localStorage snapshots before hydrating state.
+ */
 export function isValidPersistedState(val: unknown): val is CampusState {
   if (!val || typeof val !== "object") return false;
   const obj = val as Record<string, unknown>;
   const validScenario =
-    obj.scenario === "normal" ||
-    obj.scenario === "midterm" ||
-    obj.scenario === "summer";
+    obj.scenario === "normal" || obj.scenario === "midterm" || obj.scenario === "summer";
   return (
     validScenario &&
     Array.isArray(obj.rooms) &&
@@ -64,6 +61,9 @@ export function isValidPersistedState(val: unknown): val is CampusState {
   );
 }
 
+/**
+ * Returns a fresh default CampusState seeded with the normal academic day scenario.
+ */
 export function getDefaultCampusState(): CampusState {
   return {
     scenario: "normal",
@@ -73,6 +73,9 @@ export function getDefaultCampusState(): CampusState {
   };
 }
 
+/**
+ * Safely loads persisted state from localStorage, falling back to default seed data.
+ */
 export function loadInitialCampusState(): CampusState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -88,10 +91,10 @@ export function loadInitialCampusState(): CampusState {
   return getDefaultCampusState();
 }
 
-export function campusReducer(
-  state: CampusState,
-  action: CampusAction
-): CampusState {
+/**
+ * Pure state reducer managing bookings, room statuses, maintenance tickets, and scenarios.
+ */
+export function campusReducer(state: CampusState, action: CampusAction): CampusState {
   switch (action.type) {
     case "SET_SCENARIO":
       return {
@@ -101,8 +104,7 @@ export function campusReducer(
       };
 
     case "CREATE_BOOKING": {
-      const id =
-        action.id || `bk-${Math.floor(200 + Math.random() * 790)}`;
+      const id = action.id || `bk-${Math.floor(200 + Math.random() * 790)}`;
       return {
         ...state,
         bookings: [...state.bookings, { ...action.booking, id }],
@@ -140,9 +142,7 @@ export function campusReducer(
       };
 
     case "REASSIGN_BATCH": {
-      const map = new Map(
-        action.moves.map((m) => [m.bookingId, m.newRoomId])
-      );
+      const map = new Map(action.moves.map((m) => [m.bookingId, m.newRoomId]));
       return {
         ...state,
         bookings: state.bookings.map((b) => {
@@ -156,9 +156,7 @@ export function campusReducer(
       return {
         ...state,
         rooms: state.rooms.map((r) =>
-          r.id === action.roomId
-            ? { ...r, operationalStatus: action.status }
-            : r
+          r.id === action.roomId ? { ...r, operationalStatus: action.status } : r
         ),
       };
 
@@ -202,8 +200,7 @@ export function campusReducer(
           );
           if (!stillLocked) {
             updatedRooms = state.rooms.map((r) =>
-              r.id === resolved.roomId &&
-              r.operationalStatus === "Out of Service"
+              r.id === resolved.roomId && r.operationalStatus === "Out of Service"
                 ? { ...r, operationalStatus: "Operational" }
                 : r
             );

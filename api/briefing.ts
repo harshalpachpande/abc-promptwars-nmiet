@@ -34,6 +34,18 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return;
   }
 
+  const contentTypeHeader = req.headers?.["content-type"];
+  const contentType = Array.isArray(contentTypeHeader)
+    ? contentTypeHeader[0]
+    : contentTypeHeader;
+  if (contentType && !contentType.toLowerCase().includes("application/json")) {
+    res.status(415).json({
+      error: "Unsupported media type. Expected application/json.",
+      code: "UNSUPPORTED_MEDIA_TYPE",
+    });
+    return;
+  }
+
   const clientIp = getClientIp(req.headers, req.socket?.remoteAddress);
   const rate = await checkDistributedRateLimit(`briefing:${clientIp}`, 12, 60_000);
   res.setHeader?.("X-RateLimit-Limit", String(rate.limit));

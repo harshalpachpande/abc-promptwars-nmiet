@@ -47,8 +47,9 @@ export function SmartAllocatorView({
   const [startHour, setStartHour] = useState(initialStartHour);
   const [endHour, setEndHour] = useState(Math.min(20, initialStartHour + 2));
   const [headcount, setHeadcount] = useState(28);
-  const [preferredBuilding, setPreferredBuilding] =
-    useState<BuildingName | "Any">(initialBuilding);
+  const [preferredBuilding, setPreferredBuilding] = useState<BuildingName | "Any">(
+    initialBuilding
+  );
   const [adaRequired, setAdaRequired] = useState(true);
   const [requiredEquipment, setRequiredEquipment] = useState<EquipmentTag[]>([
     "4K Dual Projection",
@@ -125,7 +126,8 @@ export function SmartAllocatorView({
               Session Constraints
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Solver weights seat fit (45%), HVAC wing clustering (30%), and specialization (25%).
+              Solver weights seat fit (45%), HVAC wing clustering (30%), and
+              specialization (25%).
             </p>
           </div>
           <SlidersHorizontal className="w-4 h-4 text-slate-400" aria-hidden="true" />
@@ -318,7 +320,10 @@ export function SmartAllocatorView({
         {assignedSuccess && (
           <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-4 py-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 text-xs font-medium text-emerald-900">
-              <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
+              <CheckCircle2
+                className="w-4 h-4 text-emerald-700 shrink-0"
+                aria-hidden="true"
+              />
               <span>{assignedSuccess}</span>
             </div>
             <button
@@ -353,7 +358,8 @@ export function SmartAllocatorView({
                 No conflict-free room satisfies every constraint
               </div>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Adjust the time window, lower headcount, or relax optional equipment filters to inspect available alternatives below.
+                Adjust the time window, lower headcount, or relax optional equipment
+                filters to inspect available alternatives below.
               </p>
             </div>
           ) : (
@@ -374,16 +380,12 @@ export function SmartAllocatorView({
                       {index === 0 && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="font-semibold text-teal-700">
-                            Top Match
-                          </span>
+                          <span className="font-semibold text-teal-700">Top Match</span>
                         </>
                       )}
                     </div>
 
-                    <div className="text-xs text-slate-600">
-                      {cand.clusteringNote}
-                    </div>
+                    <div className="text-xs text-slate-600">{cand.clusteringNote}</div>
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono tabular-nums text-slate-500 pt-1">
                       <span>
@@ -392,8 +394,8 @@ export function SmartAllocatorView({
                       </span>
                       <span>Est. Energy: {cand.estimatedSessionKwh} kWh</span>
                       <span>
-                        Score Breakdown: Fit {cand.breakdown.capacityFit}/45 ·
-                        HVAC {cand.breakdown.hvacClustering}/30 · Spec{" "}
+                        Score Breakdown: Fit {cand.breakdown.capacityFit}/45 · HVAC{" "}
+                        {cand.breakdown.hvacClustering}/30 · Spec{" "}
                         {cand.breakdown.buildingAndSpecialization}/25
                       </span>
                     </div>
@@ -403,16 +405,12 @@ export function SmartAllocatorView({
                     <div className="text-right">
                       <div className="text-lg font-semibold font-mono tabular-nums text-slate-900">
                         {cand.totalScore}
-                        <span className="text-xs font-normal text-slate-500">
-                          /100
-                        </span>
+                        <span className="text-xs font-normal text-slate-500">/100</span>
                       </div>
                     </div>
                     <button
                       type="button"
-                      onClick={() =>
-                        handleBookRoom(cand.room.id, cand.room.code)
-                      }
+                      onClick={() => handleBookRoom(cand.room.id, cand.room.code)}
                       className={`px-4 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                         index === 0
                           ? "bg-teal-700 hover:bg-teal-800 text-white"
@@ -433,6 +431,7 @@ export function SmartAllocatorView({
           <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
             <button
               type="button"
+              aria-expanded={showIneligible}
               onClick={() => setShowIneligible((v) => !v)}
               className="w-full px-5 py-3 flex items-center justify-between text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >

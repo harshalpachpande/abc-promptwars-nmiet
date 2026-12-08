@@ -456,8 +456,10 @@ export const INITIAL_TICKETS: MaintenanceTicket[] = [
     slaHours: 12,
     estimatedRepairMinutes: 45,
     requiresRoomEvacuation: false,
-    safetyAction: "Switch presentation output to primary center projector until ballast replacement.",
-    rootCauseHypothesis: "Aging lamp driver ballast or clogged intake filter causing thermal step-down.",
+    safetyAction:
+      "Switch presentation output to primary center projector until ballast replacement.",
+    rootCauseHypothesis:
+      "Aging lamp driver ballast or clogged intake filter causing thermal step-down.",
     status: "Dispatched",
     createdAt: "08:40 AM",
     impactedBookingIds: ["bk-103", "bk-110"],
@@ -474,8 +476,10 @@ export const INITIAL_TICKETS: MaintenanceTicket[] = [
     slaHours: 4,
     estimatedRepairMinutes: 90,
     requiresRoomEvacuation: false,
-    safetyAction: "Avoid heat-sensitive titration experiments until damper actuator is stabilized.",
-    rootCauseHypothesis: "Sticking VAV damper actuator or failing proportional chilled-water valve.",
+    safetyAction:
+      "Avoid heat-sensitive titration experiments until damper actuator is stabilized.",
+    rootCauseHypothesis:
+      "Sticking VAV damper actuator or failing proportional chilled-water valve.",
     status: "Open",
     createdAt: "09:15 AM",
     impactedBookingIds: [],

@@ -45,7 +45,9 @@ describe("evaluateRoomCandidates", () => {
     const byId = new Map(results.map((r) => [r.room.id, r]));
 
     expect(byId.get("room-faw-108")?.eligible).toBe(false);
-    expect(byId.get("room-faw-108")?.rejectionReasons).toContain("Room marked Out of Service");
+    expect(byId.get("room-faw-108")?.rejectionReasons).toContain(
+      "Room marked Out of Service"
+    );
 
     // 24-seat room cannot hold 28 attendees and lacks ADA
     expect(byId.get("room-mhq-208")?.eligible).toBe(false);

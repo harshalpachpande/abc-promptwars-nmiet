@@ -53,11 +53,20 @@ Each candidate room $r$ for a requested session $q$ undergoes:
 
 ---
 
-## 5. Technology Stack
+## 5. System Architecture & Technology Stack
+```mermaid
+flowchart LR
+  UI["React 19 + TypeScript SPA<br/>(Vite Code-Split Views)"] -->|"Constraint Solver<br/>(src/lib/optimizer.ts)"| State["campusReducer +<br/>localStorage Persistence"]
+  UI -->|"POST /api/triage & /api/briefing<br/>(22s Timeout Guard)"| API["Vercel Serverless / Express<br/>(Same-Origin + Rate Limit + JSON Guard)"]
+  API -->|"Optional Distributed Limit"| Redis["Upstash Redis REST"]
+  API -->|"Server-Side GEMINI_API_KEY"| Gemini["Gemini 4 Hydrogen<br/>(Structured JSON Schema)"]
+```
+
 - **Frontend**: React 19, TypeScript, Vite 8, Tailwind CSS v4, Lucide Icons
 - **Backend & Serverless API**: Node.js, Express (local dev/production server via `server.ts`) + Vercel Serverless Functions (`/api/triage.ts`, `/api/briefing.ts`, `/api/health.ts`)
 - **AI Integration**: `@google/genai` SDK (`gemini-4-hydrogen` with structured JSON schemas)
 - **Persistence**: Browser `localStorage` (`quadledger_state_v1`) with instant reset to deterministic scenario presets
+- **Quality & Accessibility Tooling**: TypeScript (`tsc --noEmit`), `oxlint` (with React + `jsx-a11y` rules), `prettier`, `vitest`, Testing Library, and `axe-core`
 
 ---
 
@@ -83,19 +92,20 @@ Each candidate room $r$ for a requested session $q$ undergoes:
 ### Security Controls
 - **Server-Side API Key Isolation**: `GEMINI_API_KEY` is accessed exclusively in server-side modules (`api/_lib/gemini.ts`) and never bundled into browser code.
 - **Distributed & Fallback Rate Limiting**: `/api/triage` and `/api/briefing` enforce per-IP limits via Upstash Redis REST (`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`) when configured on Vercel, falling back gracefully to an in-memory sliding-window limiter (`api/_lib/rateLimit.ts`).
-- **Same-Origin Verification & Response Schema Validation**: `POST` endpoints reject mismatched cross-origin browser requests (`403`), strip ASCII control characters, clamp numeric bounds, enforce 20-second upstream timeouts, and validate Gemini JSON outputs at runtime (`validateTriageResult` / `validateBriefingResult`).
-- **HTTP Security Headers**: Both `server.ts` and `vercel.json` attach `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`, and production `Content-Security-Policy`.
+- **Same-Origin, Content-Type & Schema Validation**: `POST` endpoints enforce `application/json` media types (`415`), reject mismatched cross-origin browser requests (`403`), strip ASCII control characters, clamp numeric bounds, enforce 20-second upstream timeouts, and validate Gemini JSON outputs at runtime (`validateTriageResult` / `validateBriefingResult`).
+- **HTTP Security Headers**: Both `server.ts` and `vercel.json` attach `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Resource-Policy: same-origin`, production `Strict-Transport-Security`, and strict `Content-Security-Policy`.
 
 ### Accessibility (WCAG AA)
-- Skip-to-main-content link, semantic landmarks (`<aside>`, `<header>`, `<main>`, `<nav>`), `aria-current="page"`, and `aria-live="polite"` status announcements.
+- Skip-to-main-content link, semantic landmarks (`<aside>`, `<header>`, `<main>`, `<nav>`), `aria-current="page"`, `aria-expanded` collapsible state indicators, and `aria-live="polite"` status announcements.
 - Keyboard-accessible mobile navigation drawer with `role="dialog"`, `aria-modal="true"`, `Escape`-key dismissal, full `Tab`/`Shift+Tab` focus trap, and focus restoration.
-- Explicit `<label htmlFor>` form associations, `<th scope="col">` data table headers, `44px` (`h-11`) matrix touch targets, `:focus-visible` outlines, `prefers-reduced-motion` support, and automated `axe-core` WCAG 2.1 AA test verification.
+- Explicit `<label htmlFor>` form associations, `<th scope="col">` data table headers, `44px` (`h-11`) matrix touch targets, `:focus-visible` outlines, `prefers-reduced-motion` support, and automated `axe-core` WCAG 2.1 AA test verification across every workspace view.
 
-### Automated Testing & Build Verification
+### Automated Testing, Linting & Build Verification
 ```bash
-npm test       # Runs Vitest unit, reducer, API security, mocked Gemini, React UI, and axe-core tests
-npm run lint   # Strict TypeScript check (tsc --noEmit)
-npm run build  # Production Vite bundle verification
+npm test               # Runs Vitest unit, reducer, API client, security, mocked Gemini, React UI, and multi-view axe-core tests
+npm run lint           # Runs strict TypeScript check (tsc --noEmit) + oxlint (React & jsx-a11y rules)
+npm run format:check   # Verifies consistent Prettier formatting across frontend and API code
+npm run build          # Production Vite bundle verification
 ```
 
 ---

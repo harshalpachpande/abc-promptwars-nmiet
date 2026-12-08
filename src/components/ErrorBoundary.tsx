@@ -11,10 +11,7 @@ interface ErrorBoundaryState {
   errorMessage: string;
 }
 
-export class ErrorBoundary extends Component<
-  ErrorBoundaryProps,
-  ErrorBoundaryState
-> {
+export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = {
     hasError: false,
     errorMessage: "",
@@ -56,9 +53,7 @@ export class ErrorBoundary extends Component<
               <h2 className="text-sm font-semibold text-slate-900">
                 Workspace Recovery Required
               </h2>
-              <p className="text-xs text-slate-600">
-                {this.state.errorMessage}
-              </p>
+              <p className="text-xs text-slate-600">{this.state.errorMessage}</p>
             </div>
           </div>
 

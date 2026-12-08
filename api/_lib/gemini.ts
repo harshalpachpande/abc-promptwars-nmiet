@@ -29,19 +29,34 @@ export function applyApiSecurityHeaders(res: ApiResponse): void {
  */
 export function sanitizeInputText(value: unknown, maxLength: number): string {
   if (typeof value !== "string") return "";
-  // Remove non-printable control characters except newline/tab
-  const cleaned = value
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+  // Remove non-printable ASCII control characters while preserving tab/newline/CR
+  const cleaned = Array.from(value)
+    .filter((ch) => {
+      const code = ch.charCodeAt(0);
+      return code === 9 || code === 10 || code === 13 || (code >= 32 && code !== 127);
+    })
+    .join("")
     .trim();
   return cleaned.slice(0, maxLength);
 }
 
-export function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
+/**
+ * Clamps a numeric input within [min, max], returning fallback if non-finite.
+ */
+export function clampNumber(
+  value: unknown,
+  min: number,
+  max: number,
+  fallback: number
+): number {
   const num = Number(value);
   if (!Number.isFinite(num)) return fallback;
   return Math.min(max, Math.max(min, num));
 }
 
+/**
+ * Safely parses raw JSON strings or object request bodies, rejecting arrays and primitives.
+ */
 export function parseJsonBody<T>(body: unknown): T | null {
   if (!body) return null;
   if (typeof body === "string") {
@@ -78,7 +93,10 @@ function getGeminiClient(): GoogleGenAI {
   });
 }
 
-async function withTimeout<T>(promise: Promise<T>, timeoutMs = UPSTREAM_TIMEOUT_MS): Promise<T> {
+async function withTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs = UPSTREAM_TIMEOUT_MS
+): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeoutPromise = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => {
@@ -177,15 +195,18 @@ export async function runFacilityTriage(
             },
             requiresRoomEvacuation: {
               type: Type.BOOLEAN,
-              description: "True if occupants must vacate or room should be locked out immediately.",
+              description:
+                "True if occupants must vacate or room should be locked out immediately.",
             },
             safetyAction: {
               type: Type.STRING,
-              description: "Immediate 1-sentence safety or interim action for campus staff.",
+              description:
+                "Immediate 1-sentence safety or interim action for campus staff.",
             },
             rootCauseHypothesis: {
               type: Type.STRING,
-              description: "Concise technical hypothesis for the technician dispatch note.",
+              description:
+                "Concise technical hypothesis for the technician dispatch note.",
             },
             summary: {
               type: Type.STRING,
@@ -247,6 +268,9 @@ const VALID_TEAMS = new Set([
   "Facilities & Access",
 ]);
 
+/**
+ * Runtime schema validator and sanitizer for structured Gemini triage responses.
+ */
 export function validateTriageResult(raw: unknown): TriageAiResult {
   if (!raw || typeof raw !== "object") {
     throw new Error("Invalid triage payload returned from Gemini.");
@@ -277,6 +301,9 @@ export function validateTriageResult(raw: unknown): TriageAiResult {
   };
 }
 
+/**
+ * Runtime schema validator and sanitizer for structured Gemini operations briefing responses.
+ */
 export function validateBriefingResult(raw: unknown): OperationsBriefingResult {
   if (!raw || typeof raw !== "object") {
     throw new Error("Invalid briefing payload returned from Gemini.");
@@ -343,15 +370,18 @@ export async function runOperationsBriefing(
           properties: {
             headline: {
               type: Type.STRING,
-              description: "1-sentence executive summary of today's operational priority.",
+              description:
+                "1-sentence executive summary of today's operational priority.",
             },
             energyInsight: {
               type: Type.STRING,
-              description: "2-sentence specific analysis of HVAC/space waste and consolidation opportunity.",
+              description:
+                "2-sentence specific analysis of HVAC/space waste and consolidation opportunity.",
             },
             maintenanceRiskNote: {
               type: Type.STRING,
-              description: "1-2 sentence assessment of maintenance risk to scheduled classes.",
+              description:
+                "1-2 sentence assessment of maintenance risk to scheduled classes.",
             },
             priorityActions: {
               type: Type.ARRAY,
@@ -367,7 +397,12 @@ export async function runOperationsBriefing(
               },
             },
           },
-          required: ["headline", "energyInsight", "maintenanceRiskNote", "priorityActions"],
+          required: [
+            "headline",
+            "energyInsight",
+            "maintenanceRiskNote",
+            "priorityActions",
+          ],
         },
       },
     })
@@ -380,6 +415,9 @@ export async function runOperationsBriefing(
   return validateBriefingResult(JSON.parse(text));
 }
 
+/**
+ * Normalizes upstream Gemini or validation errors into safe HTTP status and error codes.
+ */
 export function extractErrorResponse(err: unknown): {
   statusCode: number;
   message: string;

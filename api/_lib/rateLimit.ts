@@ -100,10 +100,7 @@ export function checkRateLimit(
 
   if (entry.timestamps.length >= limit) {
     const oldest = entry.timestamps[0];
-    const retryAfterSeconds = Math.max(
-      1,
-      Math.ceil((oldest + windowMs - now) / 1000)
-    );
+    const retryAfterSeconds = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
     buckets.set(key, entry);
     return {
       allowed: false,

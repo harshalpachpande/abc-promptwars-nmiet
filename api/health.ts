@@ -1,8 +1,4 @@
-import {
-  ApiRequest,
-  ApiResponse,
-  applyApiSecurityHeaders,
-} from "./_lib/gemini";
+import { ApiRequest, ApiResponse, applyApiSecurityHeaders } from "./_lib/gemini";
 
 export default function handler(req: ApiRequest, res: ApiResponse) {
   applyApiSecurityHeaders(res);

@@ -242,4 +242,32 @@ describe("API handlers validation and security", () => {
     expect(res.getStatus()).toBe(400);
     expect((res.getBody() as { code: string }).code).toBe("INVALID_INPUT");
   });
+
+  it("rejects non-JSON Content-Type headers with 415 UNSUPPORTED_MEDIA_TYPE", async () => {
+    const triageRes = createMockResponse();
+    await triageHandler(
+      {
+        method: "POST",
+        headers: { "content-type": "text/plain" },
+        body: { roomName: "NEH-201", description: "Projector down" },
+      },
+      triageRes
+    );
+    expect(triageRes.getStatus()).toBe(415);
+    expect((triageRes.getBody() as { code: string }).code).toBe("UNSUPPORTED_MEDIA_TYPE");
+
+    const briefingRes = createMockResponse();
+    await briefingHandler(
+      {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: { utilizationPct: 50 },
+      },
+      briefingRes
+    );
+    expect(briefingRes.getStatus()).toBe(415);
+    expect((briefingRes.getBody() as { code: string }).code).toBe(
+      "UNSUPPORTED_MEDIA_TYPE"
+    );
+  });
 });

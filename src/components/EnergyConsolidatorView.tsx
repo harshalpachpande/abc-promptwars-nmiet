@@ -32,7 +32,8 @@ export function EnergyConsolidatorView({
             HVAC & Space Consolidation Optimizer
           </h2>
           <p className="text-xs text-slate-500">
-            Detects oversized lecture hall assignments and isolated building wing bookings, proposing conflict-free relocations to already-conditioned zones.
+            Detects oversized lecture hall assignments and isolated building wing
+            bookings, proposing conflict-free relocations to already-conditioned zones.
           </p>
         </div>
 
@@ -58,9 +59,7 @@ export function EnergyConsolidatorView({
       {/* Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white border border-slate-200 rounded-lg p-5">
-          <div className="text-xs font-medium text-slate-500">
-            Optimization Proposals
-          </div>
+          <div className="text-xs font-medium text-slate-500">Optimization Proposals</div>
           <div className="mt-2 text-2xl font-semibold font-mono tabular-nums text-slate-900">
             {opportunities.length}
           </div>
@@ -113,7 +112,8 @@ export function EnergyConsolidatorView({
               Campus schedule is thermally consolidated
             </div>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
-              All active classes and student sessions are matched to appropriately sized rooms with minimal idle HVAC overhead.
+              All active classes and student sessions are matched to appropriately sized
+              rooms with minimal idle HVAC overhead.
             </p>
           </div>
         ) : (

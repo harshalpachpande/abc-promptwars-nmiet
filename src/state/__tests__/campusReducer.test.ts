@@ -11,8 +11,17 @@ describe("campusReducer & state validation", () => {
     const valid = getDefaultCampusState();
     expect(isValidPersistedState(valid)).toBe(true);
     expect(isValidPersistedState(null)).toBe(false);
-    expect(isValidPersistedState({ scenario: "invalid", rooms: [{}], bookings: [], tickets: [] })).toBe(false);
-    expect(isValidPersistedState({ scenario: "normal", rooms: [], bookings: [], tickets: [] })).toBe(false);
+    expect(
+      isValidPersistedState({
+        scenario: "invalid",
+        rooms: [{}],
+        bookings: [],
+        tickets: [],
+      })
+    ).toBe(false);
+    expect(
+      isValidPersistedState({ scenario: "normal", rooms: [], bookings: [], tickets: [] })
+    ).toBe(false);
   });
 
   it("locks out room on evacuation ticket and unlocks only when all evacuation tickets resolve", () => {
@@ -47,9 +56,9 @@ describe("campusReducer & state validation", () => {
       ticket: evacTicket1,
       lockoutRoomId: "room-tsa-204",
     });
-    expect(
-      state.rooms.find((r) => r.id === "room-tsa-204")?.operationalStatus
-    ).toBe("Out of Service");
+    expect(state.rooms.find((r) => r.id === "room-tsa-204")?.operationalStatus).toBe(
+      "Out of Service"
+    );
 
     // Add second evacuation ticket on same room
     state = campusReducer(state, {
@@ -64,9 +73,9 @@ describe("campusReducer & state validation", () => {
       ticketId: "tkt-evac-1",
       status: "Resolved",
     });
-    expect(
-      state.rooms.find((r) => r.id === "room-tsa-204")?.operationalStatus
-    ).toBe("Out of Service");
+    expect(state.rooms.find((r) => r.id === "room-tsa-204")?.operationalStatus).toBe(
+      "Out of Service"
+    );
 
     // Resolving second ticket restores Operational status
     state = campusReducer(state, {
@@ -74,9 +83,9 @@ describe("campusReducer & state validation", () => {
       ticketId: "tkt-evac-2",
       status: "Resolved",
     });
-    expect(
-      state.rooms.find((r) => r.id === "room-tsa-204")?.operationalStatus
-    ).toBe("Operational");
+    expect(state.rooms.find((r) => r.id === "room-tsa-204")?.operationalStatus).toBe(
+      "Operational"
+    );
   });
 
   it("relocates impacted bookings on maintenance incident and resets cleanly", () => {
@@ -93,8 +102,6 @@ describe("campusReducer & state validation", () => {
     expect(moved?.notes).toContain("tkt-901");
 
     state = campusReducer(state, { type: "RESET_DEMO" });
-    expect(state.bookings.find((b) => b.id === "bk-106")?.roomId).toBe(
-      "room-tsa-204"
-    );
+    expect(state.bookings.find((b) => b.id === "bk-106")?.roomId).toBe("room-tsa-204");
   });
 });
