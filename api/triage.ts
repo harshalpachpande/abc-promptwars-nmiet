@@ -9,7 +9,11 @@ import {
   runFacilityTriage,
   sanitizeInputText,
 } from "./_lib/gemini";
-import { checkRateLimit, getClientIp } from "./_lib/rateLimit";
+import {
+  checkDistributedRateLimit,
+  getClientIp,
+  verifySameOrigin,
+} from "./_lib/rateLimit";
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   applyApiSecurityHeaders(res);
@@ -22,8 +26,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     return;
   }
 
+  if (!verifySameOrigin(req.headers)) {
+    res.status(403).json({
+      error: "Cross-origin requests are not permitted.",
+      code: "FORBIDDEN_ORIGIN",
+    });
+    return;
+  }
+
   const clientIp = getClientIp(req.headers, req.socket?.remoteAddress);
-  const rate = checkRateLimit(`triage:${clientIp}`, 20, 60_000);
+  const rate = await checkDistributedRateLimit(`triage:${clientIp}`, 20, 60_000);
   res.setHeader?.("X-RateLimit-Limit", String(rate.limit));
   res.setHeader?.("X-RateLimit-Remaining", String(rate.remaining));
   if (!rate.allowed) {

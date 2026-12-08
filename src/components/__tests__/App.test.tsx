@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
+import axe from "axe-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import App from "../../App";
+import { ErrorBoundary } from "../ErrorBoundary";
 
-describe("QuadLedger App UI integration", () => {
+describe("QuadLedger App UI integration & WCAG accessibility", () => {
   beforeEach(() => {
     localStorage.clear();
   });
@@ -12,6 +14,19 @@ describe("QuadLedger App UI integration", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+  });
+
+  it("passes automated axe-core WCAG 2.1 AA structural and ARIA checks", async () => {
+    const { container } = render(<App />);
+
+    const results = await axe.run(container, {
+      rules: {
+        // jsdom does not compute visual CSS layout colors
+        "color-contrast": { enabled: false },
+      },
+    });
+
+    expect(results.violations).toEqual([]);
   });
 
   it("switches academic scenarios and updates campus session counts", async () => {
@@ -117,5 +132,46 @@ describe("QuadLedger App UI integration", () => {
 
     expect(await screen.findByText("NEH-409")).toBeInTheDocument();
     expect(screen.getByText("Autonomous Drones Bay")).toBeInTheDocument();
+  });
+
+  it("opens and dismisses mobile navigation drawer via Escape key", () => {
+    render(<App />);
+
+    const openBtn = screen.getByRole("button", { name: "Open navigation menu" });
+    fireEvent.click(openBtn);
+
+    expect(
+      screen.getByRole("dialog", { name: "Mobile workspace navigation" })
+    ).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(
+      screen.queryByRole("dialog", { name: "Mobile workspace navigation" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("recovers gracefully via ErrorBoundary", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const ThrowingChild = ({ shouldThrow }: { shouldThrow: boolean }) => {
+      if (shouldThrow) throw new Error("Simulated view failure");
+      return <div>Recovered Workspace</div>;
+    };
+
+    const { rerender } = render(
+      <ErrorBoundary>
+        <ThrowingChild shouldThrow={true} />
+      </ErrorBoundary>
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Simulated view failure");
+
+    rerender(
+      <ErrorBoundary>
+        <ThrowingChild shouldThrow={false} />
+      </ErrorBoundary>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Retry View" }));
+    expect(screen.getByText("Recovered Workspace")).toBeInTheDocument();
+    spy.mockRestore();
   });
 });

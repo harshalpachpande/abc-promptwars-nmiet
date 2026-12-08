@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import {
   Building2,
   CalendarClock,
@@ -10,11 +10,6 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import {
-  INITIAL_ROOMS,
-  INITIAL_TICKETS,
-  SCENARIO_BOOKINGS,
-} from "./data/campusSeed";
 import { computeCampusMetrics } from "./lib/optimizer";
 import {
   Booking,
@@ -25,6 +20,11 @@ import {
   ScenarioPreset,
   TicketStatus,
 } from "./types/campus";
+import {
+  STORAGE_KEY,
+  campusReducer,
+  loadInitialCampusState,
+} from "./state/campusReducer";
 import { OverviewMatrixView } from "./components/OverviewMatrixView";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 
@@ -56,51 +56,6 @@ type WorkspaceTab =
   | "maintenance"
   | "ledger";
 
-const STORAGE_KEY = "quadledger_state_v1";
-
-interface PersistedState {
-  scenario: ScenarioPreset;
-  rooms: CampusRoom[];
-  bookings: Booking[];
-  tickets: MaintenanceTicket[];
-}
-
-function isValidPersistedState(val: unknown): val is PersistedState {
-  if (!val || typeof val !== "object") return false;
-  const obj = val as Record<string, unknown>;
-  const validScenario =
-    obj.scenario === "normal" ||
-    obj.scenario === "midterm" ||
-    obj.scenario === "summer";
-  return (
-    validScenario &&
-    Array.isArray(obj.rooms) &&
-    obj.rooms.length > 0 &&
-    Array.isArray(obj.bookings) &&
-    Array.isArray(obj.tickets)
-  );
-}
-
-function loadInitialState(): PersistedState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed: unknown = JSON.parse(raw);
-      if (isValidPersistedState(parsed)) {
-        return parsed;
-      }
-    }
-  } catch {
-    // Fall back to default seed state
-  }
-  return {
-    scenario: "normal",
-    rooms: INITIAL_ROOMS,
-    bookings: SCENARIO_BOOKINGS.normal,
-    tickets: INITIAL_TICKETS,
-  };
-}
-
 const NAV_ITEMS: {
   id: WorkspaceTab;
   label: string;
@@ -114,14 +69,15 @@ const NAV_ITEMS: {
 ];
 
 export default function App() {
-  const initial = useMemo(() => loadInitialState(), []);
+  const [state, dispatch] = useReducer(
+    campusReducer,
+    undefined,
+    loadInitialCampusState
+  );
+  const { scenario, rooms, bookings, tickets } = state;
+
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("overview");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const [scenario, setScenario] = useState<ScenarioPreset>(initial.scenario);
-  const [rooms, setRooms] = useState<CampusRoom[]>(initial.rooms);
-  const [bookings, setBookings] = useState<Booking[]>(initial.bookings);
-  const [tickets, setTickets] = useState<MaintenanceTicket[]>(initial.tickets);
 
   const [allocatorStartHour, setAllocatorStartHour] = useState<number>(13);
   const [allocatorBuilding, setAllocatorBuilding] = useState<
@@ -166,12 +122,11 @@ export default function App() {
 
   useEffect(() => {
     try {
-      const payload: PersistedState = { scenario, rooms, bookings, tickets };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       // Ignore storage quota errors
     }
-  }, [scenario, rooms, bookings, tickets]);
+  }, [state]);
 
   const metrics = useMemo(
     () => computeCampusMetrics(rooms, bookings, tickets),
@@ -179,128 +134,71 @@ export default function App() {
   );
 
   function handleScenarioChange(next: ScenarioPreset) {
-    setScenario(next);
-    setBookings(SCENARIO_BOOKINGS[next]);
+    dispatch({ type: "SET_SCENARIO", scenario: next });
+    setAnnouncement(`Switched scenario to ${next}.`);
   }
 
   function handleResetDemo() {
-    setScenario("normal");
-    setRooms(INITIAL_ROOMS);
-    setBookings(SCENARIO_BOOKINGS.normal);
-    setTickets(INITIAL_TICKETS);
+    dispatch({ type: "RESET_DEMO" });
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
       // Ignore
     }
+    setAnnouncement("Reset workspace to default sample data.");
   }
 
   function handleCreateBooking(newBooking: Omit<Booking, "id">) {
-    const id = `bk-${Math.floor(200 + Math.random() * 790)}`;
-    setBookings((prev) => [...prev, { ...newBooking, id }]);
+    dispatch({ type: "CREATE_BOOKING", booking: newBooking });
     setAnnouncement(`Booked ${newBooking.title}.`);
   }
 
   function handleCheckInBooking(bookingId: string) {
-    setBookings((prev) =>
-      prev.map((b) =>
-        b.id === bookingId ? { ...b, status: "Checked In" } : b
-      )
-    );
+    dispatch({ type: "CHECK_IN_BOOKING", bookingId });
     setAnnouncement("Booking checked in.");
   }
 
   function handleReleaseNoShow(bookingId: string) {
-    setBookings((prev) =>
-      prev.map((b) =>
-        b.id === bookingId ? { ...b, status: "No-Show Released" } : b
-      )
-    );
+    dispatch({ type: "RELEASE_NO_SHOW", bookingId });
     setAnnouncement("No-show booking released and HVAC capacity reclaimed.");
   }
 
   function handleDeleteBooking(bookingId: string) {
-    setBookings((prev) => prev.filter((b) => b.id !== bookingId));
+    dispatch({ type: "DELETE_BOOKING", bookingId });
     setAnnouncement("Booking removed.");
   }
 
   function handleReassignBooking(bookingId: string, newRoomId: string) {
-    setBookings((prev) =>
-      prev.map((b) => (b.id === bookingId ? { ...b, roomId: newRoomId } : b))
-    );
+    dispatch({ type: "REASSIGN_BOOKING", bookingId, newRoomId });
     setAnnouncement("Booking relocated to optimized room.");
   }
 
   function handleReassignBatch(
     moves: { bookingId: string; newRoomId: string }[]
   ) {
-    const map = new Map(moves.map((m) => [m.bookingId, m.newRoomId]));
-    setBookings((prev) =>
-      prev.map((b) => {
-        const target = map.get(b.id);
-        return target ? { ...b, roomId: target } : b;
-      })
-    );
+    dispatch({ type: "REASSIGN_BATCH", moves });
     setAnnouncement(`Consolidated ${moves.length} bookings.`);
   }
 
   function handleUpdateRoomStatus(roomId: string, status: RoomStatus) {
-    setRooms((prev) =>
-      prev.map((r) =>
-        r.id === roomId ? { ...r, operationalStatus: status } : r
-      )
-    );
+    dispatch({ type: "UPDATE_ROOM_STATUS", roomId, status });
   }
 
   function handleAddRoom(newRoom: Omit<CampusRoom, "id">) {
-    const id = `room-${newRoom.code.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString().slice(-4)}`;
-    setRooms((prev) => [...prev, { ...newRoom, id }]);
+    dispatch({ type: "ADD_ROOM", room: newRoom });
+    setAnnouncement(`Registered new campus space ${newRoom.code}.`);
   }
 
   function handleAddTicket(
     ticket: MaintenanceTicket,
     lockoutRoomId?: string
   ) {
-    setTickets((prev) => [ticket, ...prev]);
-    if (lockoutRoomId) {
-      setRooms((prev) =>
-        prev.map((r) =>
-          r.id === lockoutRoomId
-            ? { ...r, operationalStatus: "Out of Service" }
-            : r
-        )
-      );
-    }
+    dispatch({ type: "ADD_TICKET", ticket, lockoutRoomId });
+    setAnnouncement(`Created maintenance ticket ${ticket.id}.`);
   }
 
   function handleUpdateTicketStatus(ticketId: string, status: TicketStatus) {
-    setTickets((prev) => {
-      const updated = prev.map((t) =>
-        t.id === ticketId ? { ...t, status } : t
-      );
-      if (status === "Resolved") {
-        const resolved = prev.find((t) => t.id === ticketId);
-        if (resolved) {
-          const stillLocked = updated.some(
-            (t) =>
-              t.roomId === resolved.roomId &&
-              t.status !== "Resolved" &&
-              t.requiresRoomEvacuation
-          );
-          if (!stillLocked) {
-            setRooms((rPrev) =>
-              rPrev.map((r) =>
-                r.id === resolved.roomId &&
-                r.operationalStatus === "Out of Service"
-                  ? { ...r, operationalStatus: "Operational" }
-                  : r
-              )
-            );
-          }
-        }
-      }
-      return updated;
-    });
+    dispatch({ type: "UPDATE_TICKET_STATUS", ticketId, status });
   }
 
   function handleRelocateImpactedBookings(
@@ -308,17 +206,8 @@ export default function App() {
     toRoomId: string,
     ticketId: string
   ) {
-    setBookings((prev) =>
-      prev.map((b) =>
-        b.roomId === fromRoomId && b.status !== "No-Show Released"
-          ? {
-              ...b,
-              roomId: toRoomId,
-              notes: `Relocated due to maintenance ticket ${ticketId}`,
-            }
-          : b
-      )
-    );
+    dispatch({ type: "RELOCATE_IMPACTED", fromRoomId, toRoomId, ticketId });
+    setAnnouncement("Relocated impacted sessions to replacement room.");
   }
 
   const activeNavLabel =

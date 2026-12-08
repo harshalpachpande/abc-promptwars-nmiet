@@ -82,18 +82,18 @@ Each candidate room $r$ for a requested session $q$ undergoes:
 
 ### Security Controls
 - **Server-Side API Key Isolation**: `GEMINI_API_KEY` is accessed exclusively in server-side modules (`api/_lib/gemini.ts`) and never bundled into browser code.
-- **Sliding-Window Rate Limiting**: `/api/triage` and `/api/briefing` enforce per-IP sliding-window limits (`api/_lib/rateLimit.ts`) returning HTTP `429` with `Retry-After` headers.
-- **Input Sanitization & Timeouts**: All API inputs strip ASCII control characters, clamp numeric bounds, enforce strict payload validation, and wrap upstream Gemini calls in a 20-second timeout.
-- **HTTP Security Headers**: Both `server.ts` and `vercel.json` attach `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, and `Permissions-Policy`.
+- **Distributed & Fallback Rate Limiting**: `/api/triage` and `/api/briefing` enforce per-IP limits via Upstash Redis REST (`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`) when configured on Vercel, falling back gracefully to an in-memory sliding-window limiter (`api/_lib/rateLimit.ts`).
+- **Same-Origin Verification & Response Schema Validation**: `POST` endpoints reject mismatched cross-origin browser requests (`403`), strip ASCII control characters, clamp numeric bounds, enforce 20-second upstream timeouts, and validate Gemini JSON outputs at runtime (`validateTriageResult` / `validateBriefingResult`).
+- **HTTP Security Headers**: Both `server.ts` and `vercel.json` attach `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`, and production `Content-Security-Policy`.
 
 ### Accessibility (WCAG AA)
 - Skip-to-main-content link, semantic landmarks (`<aside>`, `<header>`, `<main>`, `<nav>`), `aria-current="page"`, and `aria-live="polite"` status announcements.
-- Keyboard-accessible mobile navigation drawer with `role="dialog"`, `aria-modal="true"`, `Escape`-key dismissal, and focus restoration.
-- Explicit `<label htmlFor>` form associations, `<th scope="col">` data table headers, `:focus-visible` outlines, and `prefers-reduced-motion` support.
+- Keyboard-accessible mobile navigation drawer with `role="dialog"`, `aria-modal="true"`, `Escape`-key dismissal, full `Tab`/`Shift+Tab` focus trap, and focus restoration.
+- Explicit `<label htmlFor>` form associations, `<th scope="col">` data table headers, `44px` (`h-11`) matrix touch targets, `:focus-visible` outlines, `prefers-reduced-motion` support, and automated `axe-core` WCAG 2.1 AA test verification.
 
 ### Automated Testing & Build Verification
 ```bash
-npm test       # Runs Vitest unit & API security tests
+npm test       # Runs Vitest unit, reducer, API security, mocked Gemini, React UI, and axe-core tests
 npm run lint   # Strict TypeScript check (tsc --noEmit)
 npm run build  # Production Vite bundle verification
 ```

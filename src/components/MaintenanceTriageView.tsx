@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useMemo, useState } from "react";
 import { AlertTriangle, Check, Sparkles, Wrench, X } from "lucide-react";
 import {
   Booking,
@@ -72,8 +72,12 @@ export function MaintenanceTriageView({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const filteredTickets = tickets.filter((t) =>
-    statusFilter === "All" ? true : t.status === statusFilter
+  const filteredTickets = useMemo(
+    () =>
+      tickets.filter((t) =>
+        statusFilter === "All" ? true : t.status === statusFilter
+      ),
+    [tickets, statusFilter]
   );
 
   async function handleSubmit(e: FormEvent) {

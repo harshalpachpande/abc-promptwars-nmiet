@@ -211,7 +211,7 @@ export async function runFacilityTriage(
   if (!text) {
     throw new Error("Empty triage response returned from Gemini.");
   }
-  return JSON.parse(text) as TriageAiResult;
+  return validateTriageResult(JSON.parse(text));
 }
 
 export interface BriefingRequestInput {
@@ -236,6 +236,77 @@ export interface OperationsBriefingResult {
     expectedImpact: string;
     rationale: string;
   }[];
+}
+
+const VALID_SEVERITIES = new Set(["Critical", "High", "Moderate", "Routine"]);
+const VALID_TEAMS = new Set([
+  "HVAC & Ventilation",
+  "AV & Classroom Tech",
+  "Lab Safety & Plumbing",
+  "Electrical & Lighting",
+  "Facilities & Access",
+]);
+
+export function validateTriageResult(raw: unknown): TriageAiResult {
+  if (!raw || typeof raw !== "object") {
+    throw new Error("Invalid triage payload returned from Gemini.");
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.severity !== "string" ||
+    !VALID_SEVERITIES.has(obj.severity) ||
+    typeof obj.tradeTeam !== "string" ||
+    !VALID_TEAMS.has(obj.tradeTeam) ||
+    typeof obj.summary !== "string" ||
+    typeof obj.safetyAction !== "string" ||
+    typeof obj.rootCauseHypothesis !== "string" ||
+    typeof obj.requiresRoomEvacuation !== "boolean"
+  ) {
+    throw new Error("Malformed triage fields returned from Gemini.");
+  }
+
+  return {
+    severity: obj.severity as TriageAiResult["severity"],
+    tradeTeam: obj.tradeTeam as TriageAiResult["tradeTeam"],
+    slaHours: clampNumber(obj.slaHours, 1, 72, 24),
+    estimatedRepairMinutes: clampNumber(obj.estimatedRepairMinutes, 5, 1440, 60),
+    requiresRoomEvacuation: obj.requiresRoomEvacuation,
+    safetyAction: sanitizeInputText(obj.safetyAction, 400),
+    rootCauseHypothesis: sanitizeInputText(obj.rootCauseHypothesis, 400),
+    summary: sanitizeInputText(obj.summary, 180),
+  };
+}
+
+export function validateBriefingResult(raw: unknown): OperationsBriefingResult {
+  if (!raw || typeof raw !== "object") {
+    throw new Error("Invalid briefing payload returned from Gemini.");
+  }
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.headline !== "string" ||
+    typeof obj.energyInsight !== "string" ||
+    typeof obj.maintenanceRiskNote !== "string" ||
+    !Array.isArray(obj.priorityActions)
+  ) {
+    throw new Error("Malformed briefing fields returned from Gemini.");
+  }
+
+  const priorityActions = obj.priorityActions
+    .filter((a): a is Record<string, unknown> => Boolean(a && typeof a === "object"))
+    .slice(0, 8)
+    .map((a) => ({
+      title: sanitizeInputText(a.title, 160),
+      departmentOrWing: sanitizeInputText(a.departmentOrWing, 120),
+      expectedImpact: sanitizeInputText(a.expectedImpact, 120),
+      rationale: sanitizeInputText(a.rationale, 320),
+    }));
+
+  return {
+    headline: sanitizeInputText(obj.headline, 240),
+    energyInsight: sanitizeInputText(obj.energyInsight, 500),
+    maintenanceRiskNote: sanitizeInputText(obj.maintenanceRiskNote, 500),
+    priorityActions,
+  };
 }
 
 /**
@@ -306,7 +377,7 @@ export async function runOperationsBriefing(
   if (!text) {
     throw new Error("Empty briefing response returned from Gemini.");
   }
-  return JSON.parse(text) as OperationsBriefingResult;
+  return validateBriefingResult(JSON.parse(text));
 }
 
 export function extractErrorResponse(err: unknown): {
